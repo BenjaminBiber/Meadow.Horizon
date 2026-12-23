@@ -11,7 +11,8 @@ internal sealed class SettingsWindow : Form
     private readonly TrayApplication _app;
 
     private readonly Label _state = new() { AutoSize = true, Font = new Font(DefaultFont.FontFamily, 12f, FontStyle.Bold) };
-    private readonly Label _details = new() { AutoSize = true, MaximumSize = new Size(620, 0) };
+    // Platz fuer eine lange SQL-Meldung: die kommt oft erst, wenn das Fenster seine Groesse schon hat.
+    private readonly Label _details = new() { AutoSize = true, MinimumSize = new Size(620, 110), MaximumSize = new Size(620, 0) };
     private readonly TextBox _connection = new() { Dock = DockStyle.Fill, Multiline = true, Height = 56 };
     private readonly NumericUpDown _port = new() { Minimum = 1024, Maximum = 65535, Width = 90 };
     private readonly CheckBox _allowLan = new() { AutoSize = true, Text = "Im lokalen Netz freigeben (nötig, wenn Meadow auf einem anderen Rechner läuft)" };
@@ -68,7 +69,8 @@ internal sealed class SettingsWindow : Form
         var close = new Button { Text = "Schließen", AutoSize = true };
         close.Click += (_, _) => Close();
         close.Anchor = AnchorStyles.Right;
-        var page = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Dock = DockStyle.Top };
+        // Kein Dock: ein AutoSize-Fenster uebersieht sonst die Breite des Inhalts.
+        var page = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Location = new Point(12, 12) };
         page.Controls.Add(_tabs);
         page.Controls.Add(close);
         Controls.Add(page);
