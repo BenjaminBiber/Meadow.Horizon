@@ -29,6 +29,20 @@ try {
     $window = Wait-Until 'Fenster ist offen' 20 { $process.Refresh(); $process.MainWindowTitle }
     if ($window -ne 'Meadow.Horizon') { throw "Unerwartetes Fenster: $window" }
     Save-Screenshot $Screenshot
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+    $tab = $root.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Einstellungen'))
+    $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $save = Wait-Until 'Knopf Speichern ist da' 10 {
+        $root.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::NameProperty, 'Speichern'))
+    }
+    Save-Screenshot ($Screenshot -replace '\.png$', '-einstellungen.png')
+    # Das Fenster muss auf einen kleinen Bildschirm passen.
+    if ($save.Current.IsOffscreen) { throw 'Speichern liegt ausserhalb des Fensters.' }
+    $height = $root.Current.BoundingRectangle.Height
+    if ($height -gt 700) { throw "Das Fenster ist $height Pixel hoch." }
 
     # Ein zweiter Start darf keine zweite Instanz ergeben.
     $second = Start-Process $Exe -PassThru

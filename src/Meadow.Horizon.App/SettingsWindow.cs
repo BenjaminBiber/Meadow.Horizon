@@ -5,22 +5,22 @@ using Meadow.Horizon.Settings;
 
 namespace Meadow.Horizon.App;
 
-/// <summary>Das einzige Fenster: Zustand oben, Einstellungen darunter, letzte Fehler ganz unten.</summary>
+/// <summary>Das einzige Fenster. Zwei Reiter, damit es auch auf einen kleinen Bildschirm am Stall-PC passt.</summary>
 internal sealed class SettingsWindow : Form
 {
     private readonly TrayApplication _app;
 
     private readonly Label _state = new() { AutoSize = true, Font = new Font(DefaultFont.FontFamily, 12f, FontStyle.Bold) };
     private readonly Label _details = new() { AutoSize = true, MaximumSize = new Size(620, 0) };
-    private readonly TextBox _connection = new() { Dock = DockStyle.Fill, Multiline = true, Height = 44 };
+    private readonly TextBox _connection = new() { Dock = DockStyle.Fill, Multiline = true, Height = 56 };
     private readonly NumericUpDown _port = new() { Minimum = 1024, Maximum = 65535, Width = 90 };
     private readonly CheckBox _allowLan = new() { AutoSize = true, Text = "Im lokalen Netz freigeben (nötig, wenn Meadow auf einem anderen Rechner läuft)" };
     private readonly TextBox _apiKey = new() { Dock = DockStyle.Fill, ReadOnly = true, UseSystemPasswordChar = true };
     private readonly CheckBox _autostart = new() { AutoSize = true, Text = "Mit Windows starten" };
     private readonly Label _version = new() { AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 7, 12, 3) };
     private readonly Button _update;
-    private readonly ListBox _errors = new() { Dock = DockStyle.Fill, HorizontalScrollbar = true, IntegralHeight = false, Height = 110 };
-    private readonly Button _save;
+    private readonly ListBox _errors = new() { Dock = DockStyle.Fill, HorizontalScrollbar = true, IntegralHeight = false, Height = 230 };
+    private readonly TabControl _tabs = new() { Margin = new Padding(0, 0, 0, 6) };
     private string _newApiKey;
 
     public SettingsWindow(TrayApplication app)
@@ -28,7 +28,6 @@ internal sealed class SettingsWindow : Form
         _app = app;
         _newApiKey = app.Settings.ApiKey;
         _update = Button("Nach Updates suchen", () => app.Update is null ? CheckForUpdateAsync() : app.InstallUpdateAsync());
-        _save = Button("Speichern", SaveAsync);
 
         Text = "Meadow.Horizon";
         Icon = TrayIcons.App;
@@ -40,16 +39,16 @@ internal sealed class SettingsWindow : Form
         StartPosition = FormStartPosition.CenterScreen;
         Padding = new Padding(12);
 
-        var page = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Width = 660, MinimumSize = new Size(660, 0) };
-        page.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 660));
-        page.Controls.Add(Group("Zustand",
+        AddTab("Zustand", Group("Dienst",
             _state,
             _details,
-            Row(Button("Jetzt prüfen", app.CheckDatabaseAsync), Button("Protokolle öffnen", OpenLogsAsync))));
-        page.Controls.Add(Group("Verbindung zur Horizon-Datenbank",
+            Row(Button("Jetzt prüfen", app.CheckDatabaseAsync), Button("Protokolle öffnen", OpenLogsAsync))),
+            Group("Letzte Fehler", _errors),
+            Group("Version", Row(_version, _update)));
+        AddTab("Einstellungen", Group("Verbindung zur Horizon-Datenbank",
             _connection,
-            Row(Button("Verbindung testen", TestConnectionAsync))));
-        page.Controls.Add(Group("Zugriff",
+            Row(Button("Verbindung testen", TestConnectionAsync))),
+            Group("Zugriff",
             Row(new Label { Text = "Port", AutoSize = true, Margin = new Padding(3, 6, 3, 3) }, _port),
             _allowLan,
             new Label { Text = "API-Schlüssel (für Meadow und Claude)", AutoSize = true, Margin = new Padding(3, 8, 3, 0) },
@@ -63,22 +62,32 @@ internal sealed class SettingsWindow : Form
                         : "Kopiert. Ohne Freigabe im Netz erreicht Meadow diesen PC aber nur lokal.")),
                 Button("MCP-Befehl für Claude kopieren", () => app.CopyAsync(
                     ConnectionHints.ForClaude(app.Settings, ConnectionHints.Host(app.Settings)),
-                    "Der MCP-Befehl liegt in der Zwischenablage.")))));
-        page.Controls.Add(Group("Programm", _autostart, Row(_version, _update)));
-        page.Controls.Add(Group("Letzte Fehler", _errors));
+                    "Der MCP-Befehl liegt in der Zwischenablage.")))),
+            Group("Programm", _autostart, Row(Button("Speichern", SaveAsync))));
 
         var close = new Button { Text = "Schließen", AutoSize = true };
         close.Click += (_, _) => Close();
-        var buttons = Row(close, _save);
-        buttons.FlowDirection = FlowDirection.RightToLeft;
-        buttons.Dock = DockStyle.Fill;
-        page.Controls.Add(buttons);
+        close.Anchor = AnchorStyles.Right;
+        var page = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Dock = DockStyle.Top };
+        page.Controls.Add(_tabs);
+        page.Controls.Add(close);
         Controls.Add(page);
+        CancelButton = close;
 
         ShowSettings();
         RefreshStatus();
         RefreshUpdate();
         RefreshErrors();
+    }
+
+    /// <summary>Erst hier steht die Schriftgroesse des Bildschirms fest, und damit der Platzbedarf der Reiter.</summary>
+    protected override void OnLoad(EventArgs e)
+    {
+        var frame = _tabs.Size - _tabs.DisplayRectangle.Size;
+        var contents = _tabs.TabPages.Cast<TabPage>().Select(t => t.Controls[0].GetPreferredSize(Size.Empty)).ToList();
+        _tabs.Size = new Size(contents.Max(c => c.Width), contents.Max(c => c.Height)) + frame + new Size(16, 16);
+        base.OnLoad(e);
+        CenterToScreen();
     }
 
     public void RefreshStatus()
@@ -98,7 +107,7 @@ internal sealed class SettingsWindow : Form
                 null => "Horizon: noch nicht geprüft",
             },
             status.LastRequestUtc is { } request
-                ? $"Letzter Abruf: {Time(request)} von {status.LastRequestFrom}"
+                ? $"Letzter Abruf: {Time(request)} von {status.LastRequestFrom ?? "diesem PC"}"
                 : "Letzter Abruf: noch keiner seit dem Start",
         };
         _details.Text = string.Join(Environment.NewLine, lines);
@@ -210,6 +219,16 @@ internal sealed class SettingsWindow : Form
         Directory.CreateDirectory(_app.LogDirectory);
         Process.Start(new ProcessStartInfo("explorer.exe", [_app.LogDirectory]))?.Dispose();
         return Task.CompletedTask;
+    }
+
+    private void AddTab(string title, params Control[] groups)
+    {
+        var column = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Location = new Point(4, 4) };
+        column.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 660));
+        column.Controls.AddRange(groups);
+        var tab = new TabPage(title) { UseVisualStyleBackColor = true, AutoScroll = true };
+        tab.Controls.Add(column);
+        _tabs.TabPages.Add(tab);
     }
 
     /// <summary>Knopf, der waehrend seiner Aktion gesperrt ist - kein doppeltes Speichern.</summary>

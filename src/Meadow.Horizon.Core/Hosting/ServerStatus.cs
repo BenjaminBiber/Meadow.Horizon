@@ -25,6 +25,7 @@ public sealed class ServerStatus(TimeProvider time)
     /// <summary>Letzter Aufruf mit gueltigem Schluessel - zeigt, ob Meadow ueberhaupt ankommt.</summary>
     public DateTimeOffset? LastRequestUtc { get; private set; }
 
+    /// <summary>Adresse des Aufrufers; null, wenn der Aufruf von diesem PC kam.</summary>
     public string? LastRequestFrom { get; private set; }
 
     public void Listening(string address) => Update(() => (ListeningOn, ListenError) = (address, null));

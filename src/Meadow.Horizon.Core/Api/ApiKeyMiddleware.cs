@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Meadow.Horizon.Hosting;
@@ -32,9 +33,18 @@ internal sealed class ApiKeyMiddleware(RequestDelegate next, string apiKey, Serv
             return;
         }
 
-        status.RequestReceived(context.Connection.RemoteIpAddress?.MapToIPv4().ToString());
+        status.RequestReceived(Describe(context.Connection.RemoteIpAddress));
         await next(context);
     }
+
+    /// <summary>null: dieser PC selbst.</summary>
+    private static string? Describe(IPAddress? address) => address switch
+    {
+        null => null,
+        _ when IPAddress.IsLoopback(address) => null,
+        { IsIPv4MappedToIPv6: true } => address.MapToIPv4().ToString(),
+        _ => address.ToString(),
+    };
 
     private static string? ReadKey(HttpRequest request)
     {
