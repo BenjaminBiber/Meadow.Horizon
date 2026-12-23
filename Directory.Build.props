@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Damit sich die Windows-App auch auf macOS und Linux uebersetzen laesst. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Lokale Staende. Die Release-Action setzt -p:Version. -->
+    <Version>0.0.0-dev</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Company>Benjamin Biber</Company>
+    <Product>Meadow.Horizon</Product>
+    <Copyright>Copyright (c) 2026 Benjamin Biber</Copyright>
+  </PropertyGroup>
+</Project>

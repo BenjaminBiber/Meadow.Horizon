@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+TestResults/
+.idea/
+.vs/
+.vscode/
+*.user
+.DS_Store
+settings.json

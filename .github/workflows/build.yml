@@ -1,0 +1,89 @@
+name: Build
+
+# Jeder Push wird gebaut und getestet, aber nichts veroeffentlicht. Die Release-Action
+# ruft denselben Ablauf mit ihrer Version auf - veroeffentlicht wird also genau das Getestete.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    name: Tests mit SQL Server
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        # Dieselbe Hauptversion wie auf dem Horizon-PC.
+        image: mcr.microsoft.com/mssql/server:2019-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Express
+          # Wegwerf-Datenbank, die nur waehrend dieses Laufs existiert.
+          MSSQL_SA_PASSWORD: Wegwerf-Test-2026!
+        ports:
+          - 1433:1433
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Auf SQL Server warten
+        shell: bash
+        run: |
+          for i in $(seq 60); do
+            docker logs "${{ job.services.mssql.id }}" 2>&1 | grep -q "Recovery is complete" && exit 0
+            sleep 2
+          done
+          docker logs "${{ job.services.mssql.id }}"; exit 1
+      - name: Tests
+        env:
+          HORIZON_TEST_SQL: Server=127.0.0.1,1433;User Id=sa;Password=Wegwerf-Test-2026!;TrustServerCertificate=true
+        run: dotnet run --project tests/Meadow.Horizon.Tests -c Release
+
+  windows:
+    name: EXE bauen und starten
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # Dieselben Tests noch einmal dort, wo das Programm spaeter laeuft (ohne SQL Server).
+      - name: Tests
+        run: dotnet run --project tests/Meadow.Horizon.Tests -c Release
+      - name: EXE bauen
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-dev' }}
+        run: |
+          dotnet publish src/Meadow.Horizon.App -c Release -o publish "-p:Version=$env:VERSION"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Test-Path publish/Meadow.Horizon.exe)) { throw 'Es ist keine EXE entstanden.' }
+      - name: EXE starten und ansprechen
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-dev' }}
+        run: build/smoke-test.ps1 -Exe publish/Meadow.Horizon.exe -Version $env:VERSION -Screenshot smoke/fenster.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke
+          path: smoke
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: exe
+          path: publish/Meadow.Horizon.exe
+          if-no-files-found: error

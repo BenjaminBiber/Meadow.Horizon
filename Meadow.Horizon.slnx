@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Meadow.Horizon.App/Meadow.Horizon.App.csproj" />
+    <Project Path="src/Meadow.Horizon.Core/Meadow.Horizon.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Meadow.Horizon.Tests/Meadow.Horizon.Tests.csproj" />
+  </Folder>
+</Solution>

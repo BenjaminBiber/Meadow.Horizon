@@ -1,0 +1,103 @@
+name: Release
+
+# Nur von Hand. Die Version wird aus dem letzten v*-Tag errechnet und nicht eingetippt:
+# so kann kein Lauf eine Version doppelt oder rueckwaerts vergeben.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Art der Änderung
+        type: choice
+        required: true
+        default: patch
+        options: [patch, minor, major]
+      dry_run:
+        description: Probelauf - baut und testet alles, veröffentlicht aber nichts
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  version:
+    name: Version ermitteln
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: version
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+          IFS=. read -r major minor patch <<< "${latest#v}"
+          major=${major:-0} minor=${minor:-0} patch=${patch:-0}
+          case "$BUMP" in
+            major) new="$((major + 1)).0.0" ;;
+            minor) new="$major.$((minor + 1)).0" ;;
+            patch) new="$major.$minor.$((patch + 1))" ;;
+          esac
+          echo "Letzter Tag: ${latest:-keiner}, neue Version: $new"
+          echo "version=$new" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    name: Veröffentlichen
+    needs: [version, build]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: exe
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Erst als Entwurf mit Datei, dann sichtbar: laufende Programme sehen nie ein
+          # Release ohne EXE. Der Tag entsteht beim Veroeffentlichen.
+          gh release create "$TAG" Meadow.Horizon.exe --target "$GITHUB_SHA" --title "$TAG" --draft --generate-notes \
+            --notes "\`Meadow.Horizon.exe\` herunterladen, in einen festen Ordner legen, starten. Wer das Programm schon hat, bekommt das Update im Tray-Menü angeboten."
+          gh release edit "$TAG" --draft=false --latest
+
+  update:
+    name: Update von einer älteren Version
+    needs: [version, publish]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Aeltere Version bauen, aktualisieren lassen, pruefen
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dotnet publish src/Meadow.Horizon.App -c Release -o publish -p:Version=0.0.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          build/update-test.ps1 -Exe publish/Meadow.Horizon.exe -Version $env:VERSION -Screenshot smoke/update.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: update
+          path: smoke
+          if-no-files-found: ignore
