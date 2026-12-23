@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">So fließen die Daten</title>
+  <desc id="d">Meadow.Horizon liest auf dem Horizon-PC die Horizon-Datenbank. Meadow holt den Tierbestand über die REST-API, Claude fragt über MCP. Geschrieben wird nirgends.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="#3F7D6C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+  <rect width="1000" height="330" rx="16" fill="#EAF2EE"/>
+  <rect x="28" y="28" width="592" height="274" rx="14" fill="none" stroke="#8DBBA8" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="50" y="62" font-size="17" fill="#2C5160">Horizon-PC</text>
+  <g stroke="#0B2E3C" stroke-width="2.5" fill="#fff">
+    <path d="M58 124v106c0 11 38 20 85 20s85-9 85-20V124"/><ellipse cx="143" cy="124" rx="85" ry="20"/>
+  </g>
+  <text x="143" y="186" font-size="20" font-weight="700" text-anchor="middle" fill="#0B2E3C">Lely Horizon</text>
+  <text x="143" y="212" font-size="16" text-anchor="middle" fill="#2C5160">SQL Server</text>
+  <rect x="352" y="104" width="240" height="146" rx="12" fill="#0B2E3C"/>
+  <text x="472" y="162" font-size="22" font-weight="700" text-anchor="middle" fill="#fff">Meadow.Horizon</text>
+  <text x="472" y="190" font-size="16" text-anchor="middle" fill="#CFE3D9">Symbol neben der Uhr</text>
+  <text x="472" y="214" font-size="16" text-anchor="middle" fill="#CFE3D9">REST-API und MCP</text>
+  <rect x="752" y="62" width="216" height="86" rx="12" fill="#fff" stroke="#3F7D6C" stroke-width="2"/>
+  <text x="860" y="100" font-size="20" font-weight="700" text-anchor="middle" fill="#0B2E3C">Meadow</text>
+  <text x="860" y="126" font-size="16" text-anchor="middle" fill="#2C5160">holt den Tierbestand</text>
+  <rect x="752" y="206" width="216" height="86" rx="12" fill="#fff" stroke="#3F7D6C" stroke-width="2"/>
+  <text x="860" y="244" font-size="20" font-weight="700" text-anchor="middle" fill="#0B2E3C">Claude</text>
+  <text x="860" y="270" font-size="16" text-anchor="middle" fill="#2C5160">beantwortet Fragen</text>
+  <g fill="none" stroke="#3F7D6C" stroke-width="2.5" stroke-linecap="round">
+    <path d="M236 177H342" marker-end="url(#a)"/>
+    <path d="M592 152C664 152 672 105 742 105" marker-end="url(#a)"/>
+    <path d="M592 202C664 202 672 249 742 249" marker-end="url(#a)"/>
+  </g>
+  <g font-size="16" fill="#2C5160" text-anchor="middle"><text x="288" y="163">nur lesen</text><text x="682" y="82">REST</text><text x="682" y="284">MCP</text></g>
+</svg>
