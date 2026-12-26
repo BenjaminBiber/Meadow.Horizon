@@ -7,7 +7,7 @@
   <a href="https://github.com/BenjaminBiber/Meadow.Horizon/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/BenjaminBiber/Meadow.Horizon/build.yml?branch=main&label=Build" alt="Build-Status"></a>
   <img src="https://img.shields.io/badge/Windows-x64-0B2E3C" alt="Windows x64">
   <img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white" alt=".NET 10">
-  <img src="https://img.shields.io/badge/MCP-23_Werkzeuge-0B2E3C?logo=modelcontextprotocol&logoColor=white" alt="MCP mit 23 Werkzeugen">
+  <img src="https://img.shields.io/badge/MCP-61_Werkzeuge-0B2E3C?logo=modelcontextprotocol&logoColor=white" alt="MCP mit 61 Werkzeugen">
   <img src="https://img.shields.io/badge/Datenbank-nur_lesend-3F7D6C" alt="Datenbank: nur lesend">
 </p>
 
@@ -83,8 +83,10 @@ Danach kannst du zum Beispiel fragen:
 - *Welche Kühe brauchen heute Aufmerksamkeit, und warum?*
 - *Wie hat sich die Milch von Kuh 142 in den letzten 30 Tagen entwickelt?*
 - *Welcher Roboter hatte diese Woche die meisten Fehlmelkungen?*
+- *Wer kalbt in den nächsten drei Wochen, und wer muss vorher trockengestellt werden?*
+- *Was hat das Kraftfutter je Kilogramm Milch letzten Monat gekostet?*
 
-Es gibt 23 feste Werkzeuge, etwa `find_animals`, `get_animal`, `get_attention_list`, `get_milkings` oder
+Es gibt 61 feste Werkzeuge, etwa `find_animals`, `get_animal`, `get_attention_list`, `get_milkings` oder
 `get_robot_performance`. Freies SQL gibt es bewusst nicht.
 
 ## API
@@ -96,18 +98,25 @@ Die Datenpfade beginnen alle mit `/api/v1`:
 
 | Bereich | Pfade | Felder |
 | --- | --- | ---: |
-| **Tiere**, auch abgegangene | `/animals` · `/animals/{id}` · `/animals/{id}/overview` · `/groups` · `/locations` · `/transfers` | 35 |
-| **Milch**, je Tag und je Melkung | `/milk/daily` · `/milk/visits` | 49 |
-| **Reproduktion** | `/reproduction/lactations` · `/reproduction/inseminations` · `/reproduction/pregnancies` · `/reproduction/heats` | 50 |
-| **Gesundheit** | `/health/attention` · `/health/activity` · `/health/daily` · `/health/risk` · `/health/diagnoses` · `/health/medications` | 64 |
-| **Kraftfutter** | `/feeding/daily` | 10 |
-| **Roboter** und Tankmilch | `/robots` · `/robots/performance` · `/robots/visits` · `/robots/messages` · `/robots/tank` | 60 |
+| **Tiere**, auch abgegangene | `/animals` · `/animals/{id}` · `/animals/{id}/overview` · `/groups` · `/locations` · `/transfers` · `/animals/current` · `/animals/location-history` · `/animals/scores` · `/animals/reminders` · `/animals/notes` · `/animals/settings` | 139 |
+| **Herde** und Horizon selbst | `/herd/daily` · `/herd/locations` · `/herd/kpis` · `/herd/tasks` · `/system` | 78 |
+| **Milch**, je Tag, je Melkung und je Viertel | `/milk/daily` · `/milk/visits` · `/milk/quarters` · `/milk/official` · `/milk/separations` | 132 |
+| **Reproduktion** | `/reproduction/lactations` · `/reproduction/inseminations` · `/reproduction/pregnancies` · `/reproduction/heats` · `/reproduction/current` · `/reproduction/pregnancy-rate` · `/reproduction/sires` | 124 |
+| **Gesundheit** | `/health/attention` · `/health/activity` · `/health/daily` · `/health/risk` · `/health/diagnoses` · `/health/medications` · `/health/udder` · `/health/rumination` · `/health/rolling` · `/health/treatments` · `/health/medicines` · `/health/diseases` · `/health/treatment-plans` · `/health/incidence` | 206 |
+| **Fütterung** | `/feeding/daily` · `/feeding/visits` · `/feeding/feeds` · `/feeding/prices` · `/feeding/table` · `/feeding/targets` · `/feeding/locations` · `/feeding/advice` | 91 |
+| **Roboter** und Tankmilch | `/robots` · `/robots/performance` · `/robots/visits` · `/robots/messages` · `/robots/tank` · `/robots/routing` · `/robots/downtimes` · `/robots/running-hours` · `/robots/sensor-changes` · `/robots/calibrations` · `/robots/unknown-tags` | 171 |
 
 Dazu kommen `/api/v1/status`, das die Verbindung zu Horizon prüft, und `/api/health` als einziger Pfad ohne Schlüssel.
 
 - `from` und `to` sind Tage (`2026-03-15`) und zählen beide mit. Zeiten sind Ortszeit des Hofs.
 - Große Tabellen liefern ohne Zeitraum die letzten sieben Tage. Höchstens gehen 31 Tage für die ganze Herde und
-  366 Tage für ein einzelnes Tier.
+  366 Tage für ein einzelnes Tier. Listen mit wenigen Zeilen je Tag (`/herd/…`, `/robots/performance`,
+  `/robots/running-hours`, `/feeding/locations`, `/milk/official`) gehen immer bis 366 Tage; die Milchleistungsprüfung
+  liefert ohne Zeitraum die letzten 90.
+- `/animals/current`, `/animals/settings`, `/reproduction/current` und `/feeding/targets` zeigen den Stand von jetzt und
+  kennen keinen Zeitraum.
+- Steht bei Zeiten und Mengen keine Einheit im Feldnamen, ist sie in Horizon nicht dokumentiert. Der Wert kommt dann
+  unverändert.
 - `limit` (Vorgabe 500, höchstens 5000) und `offset` blättern. `hasMore: true` heißt, es fehlen noch Zeilen.
 - Fehler kommen als `application/problem+json`: `400` Anfrage unsinnig, `401` Schlüssel falsch, `404` Tier unbekannt,
   `503` Horizon gerade nicht lesbar.
@@ -122,6 +131,8 @@ Dazu kommen `/api/v1/status`, das die Verbindung zu Horizon prüft, und `/api/he
 - **Zu bis zur Freigabe.** Ohne den Haken lauscht die API nur auf dem eigenen PC.
 - **Ein Schlüssel für alles.** Er entsteht beim ersten Start und liegt in `%LOCALAPPDATA%\Meadow.Horizon\settings.json`.
 - **Keine Zugangsdaten.** Benutzer, Tokens und Gerätezugänge aus Horizon werden nie gelesen.
+- **Wenig Persönliches.** Von Kontakten (etwa Tierarzt oder Besamer) geht nur der Name hinaus. Notizen ohne Bezug zu
+  einem Tier bleiben verborgen.
 
 > [!WARNING]
 > Im Netz wandert der Schlüssel unverschlüsselt (HTTP). Das Programm gehört deshalb ins eigene Netz und nie per

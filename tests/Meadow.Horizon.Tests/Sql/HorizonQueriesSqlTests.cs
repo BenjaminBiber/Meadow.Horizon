@@ -212,7 +212,137 @@ public sealed class HorizonQueriesSqlTests : IClassFixture<HorizonFixture>
         Assert.Equal(2, overview.Lactation!.Number);
         Assert.True(overview.Health!.InHeat);
         Assert.Equal((3, 2, 1), (overview.DailyMilk.Count, overview.LastMilkings.Count, overview.LastDiagnoses.Count));
+        Assert.Equal((10.4m, 275), (overview.Current!.LastMilkingKg!.Value, overview.Reproduction!.DaysToCalving!.Value));
+        Assert.Equal("Klaue ansehen", Assert.Single(overview.OpenReminders).Text);
         Assert.Null(await Queries.GetAnimalOverviewAsync(4711, Ct));
+    }
+
+    [Fact]
+    public async Task Herde_Stand_Verlauf_und_Notizen()
+    {
+        var animal = await Queries.GetAnimalAsync(1, Ct);
+        Assert.Equal("Holstein 75 %, Jersey 25 %", animal!.Breed);
+        Assert.Equal(("Boxenlaufstall", true), ((await Queries.GetLocationsAsync(Ct))[0].Barn, (await Queries.GetLocationsAsync(Ct))[0].IsActive));
+
+        var current = Assert.Single((await Queries.GetCurrentStatesAsync(All, Ct)).Items);
+        Assert.Equal((true, 10.4m, 12.5m, 1),
+            (current.LastVisitRefused!.Value, current.LastMilkingKg!.Value, current.MilkKg!.Value, current.RefusalsSinceMilking!.Value));
+
+        // Der Zeitraum trifft auch Aufenthalte, die vorher begonnen haben.
+        var stays = await Queries.GetLocationHistoryAsync(Berta with { From = new DateOnly(2026, 3, 1), To = new DateOnly(2026, 3, 2) }, Ct);
+        Assert.Equal("Hauptstall", Assert.Single(stays.Items).Location);
+
+        var score = Assert.Single((await Queries.GetScoresAsync(Berta, Ct)).Items);
+        Assert.Equal((3.25m, "Tierärztin"), (score.BodyCondition!.Value, score.Person));
+        Assert.Equal(["Klaue ansehen", "Erledigt"], (await Queries.GetRemindersAsync(Berta, Ct)).Items.Select(r => r.Text));
+        Assert.False((await Queries.GetAnimalSettingsAsync(Berta, Ct)).Items[0].MilksRR);
+    }
+
+    [Fact]
+    public async Task Persoenliche_und_geloeschte_Notizen_bleiben_verborgen()
+    {
+        Assert.Equal("Schlägt beim Melken", Assert.Single((await Queries.GetNotesAsync(All, Ct)).Items).Text);
+    }
+
+    [Fact]
+    public async Task Zahlen_der_Herde_und_des_Systems()
+    {
+        var days = (await Queries.GetHerdDaysAsync(All, Ct)).Items;
+        Assert.Equal([("Herde", false, 1850.5m), ("Melkende", true, 1700m)], days.Select(d => (d.Name!, d.IsGroup!.Value, d.MilkKg!.Value)));
+        Assert.Equal(60, Assert.Single((await Queries.GetLocationDaysAsync(All, Ct)).Items).Cows);
+        Assert.Equal("Melkungen je Kuh", Assert.Single((await Queries.GetKpisAsync(All, Ct)).Items).Kpi);
+        Assert.Equal(new DateTime(2026, 3, 14, 7, 0, 0), Assert.Single(await Queries.GetFarmTasksAsync(Ct)).LastCompletedAt);
+
+        var system = await Queries.GetSystemInfoAsync(Ct);
+        Assert.Equal(("Testhof", "2.0", new DateTime(2026, 3, 14, 2, 0, 0), true),
+            (system.Farm, system.HorizonVersion, system.LastBackupAt!.Value, system.LastDatabaseCheckOk!.Value));
+    }
+
+    [Fact]
+    public async Task Melkung_je_Viertel_hat_vier_Zeilen()
+    {
+        var quarters = (await Queries.GetMilkingQuartersAsync(Berta, Ct)).Items;
+
+        Assert.Equal(8, quarters.Count);
+        var first = quarters.Where(q => q.VisitId == 1).ToList();
+        Assert.Equal(["LF", "LR", "RF", "RR"], first.Select(q => q.Quarter));
+        Assert.Equal((2.6m, "Fertig gemolken", 70), (first[0].MilkKg!.Value, first[0].TakeOffReason, first[0].Conductivity!.Value));
+        Assert.Equal((2.2m, "Blut"), (first[3].MilkKg!.Value, first[3].Color));
+    }
+
+    [Fact]
+    public async Task Milchleistungspruefung_und_Separation()
+    {
+        var official = await Queries.GetOfficialMilkAsync(All, Ct);
+        Assert.Equal(29.0m, Assert.Single(official.Items).MilkKg);
+        Assert.Equal(new DateOnly(2025, 12, 15), official.From);
+
+        var separation = Assert.Single((await Queries.GetSeparationsAsync(All, Ct)).Items);
+        Assert.Equal(("Behandlung", true), (separation.Type, separation.IsCurrent));
+    }
+
+    [Fact]
+    public async Task Fuetterung_im_Einzelnen()
+    {
+        Assert.Equal([1200, 1400], (await Queries.GetFeedVisitsAsync(Berta, Ct)).Items.Select(v => v.Intake!.Value));
+        Assert.Equal("Kraftfutter", Assert.Single(await Queries.GetFeedsAsync(Ct)).Name);
+        Assert.Equal([0.29m, 0.31m], (await Queries.GetFeedPricesAsync(All, Ct)).Items.Select(p => p.Price!.Value));
+        Assert.Equal([("main", 2.5m), ("main", 6m), ("additional", null)],
+            (await Queries.GetFeedTableAsync(Ct)).Select(r => (r.Kind!, r.Amount)));
+        var target = Assert.Single((await Queries.GetFeedTargetsAsync(All, Ct)).Items);
+        Assert.Equal((5.5m, 6m), (target.CalculatedAmount!.Value, target.FixedAmount!.Value));
+        Assert.Equal(250000, Assert.Single((await Queries.GetLocationFeedAsync(All, Ct)).Items).Amount);
+        Assert.Equal(6.5m, Assert.Single((await Queries.GetFeedAdviceAsync(All, Ct)).Items).OptimalConcentrate);
+    }
+
+    [Fact]
+    public async Task Stand_der_Reproduktion_und_Traechtigkeitsrate()
+    {
+        var states = (await Queries.GetReproductionStatesAsync(All, Ct)).Items;
+        Assert.Equal([1, 2], states.Select(s => s.AnimalId));
+        Assert.Equal((new DateOnly(2026, 12, 15), "Tragend", 68),
+            (states[0].ExpectedCalving!.Value, states[0].PregnancyResult, states[0].DaysToFirstInsemination!.Value));
+        Assert.Null(states[1].ExpectedCalving);
+
+        var rate = Assert.Single((await Queries.GetPregnancyRatesAsync(All, Ct)).Items);
+        Assert.Equal((3, 2, 1), (rate.Eligible, rate.Inseminated, rate.Pregnant));
+        Assert.Equal(1, Assert.Single(await Queries.GetSiresAsync(Ct)).Inseminations);
+    }
+
+    [Fact]
+    public async Task Euter_Wiederkauen_und_Behandlungen()
+    {
+        // Abgegangene Tiere stehen nicht mehr auf der Liste.
+        Assert.Equal(1, Assert.Single((await Queries.GetUdderHealthAsync(null, true, Ct)).Items).AnimalId);
+        Assert.Equal(2, (await Queries.GetUdderHealthAsync(null, false, Ct)).Count);
+        Assert.Equal(55, Assert.Single((await Queries.GetRuminationAsync(Berta, Ct)).Items).TimeBetweenBolus);
+        Assert.Equal(500, Assert.Single((await Queries.GetRollingBehaviourAsync(Berta, Ct)).Items).RuminationMinutes);
+        var treatment = Assert.Single((await Queries.GetTreatmentsAsync(Berta, Ct)).Items);
+        Assert.Equal(("Mastitis", "Medikament", true), (treatment.Disease, treatment.Type, treatment.IsDone));
+        Assert.Equal("Testmittel", Assert.Single(await Queries.GetMedicinesAsync(Ct)).Name);
+        Assert.Equal(1, Assert.Single(await Queries.GetDiseasesAsync(Ct)).Diagnoses);
+        Assert.Equal(("Testmittel", "ml"),
+            (Assert.Single(await Queries.GetTreatmentPlansAsync(Ct)).Medicine, (await Queries.GetTreatmentPlansAsync(Ct))[0].DosageUnit));
+        Assert.Equal(12, Assert.Single(await Queries.GetSickIncidencesAsync(Ct)).Last90Days);
+    }
+
+    [Fact]
+    public async Task Technik_der_Roboter()
+    {
+        var task = Assert.Single((await Queries.GetRoutingTasksAsync(Berta, Ct)).Items);
+        Assert.Equal(("Klauenpflege", "Selektion", "08:00"), (task.Name, task.Area, task.DailyFrom));
+        var downtime = Assert.Single((await Queries.GetDowntimesAsync(new ListFilter { DeviceId = 101 }, Ct)).Items);
+        Assert.Equal((25, "Reinigung nötig"), (downtime.Duration, downtime.Message));
+        Assert.Empty((await Queries.GetDowntimesAsync(new ListFilter { DeviceId = 102 }, Ct)).Items);
+        Assert.Equal(21000, Assert.Single((await Queries.GetRunningHoursAsync(All, Ct)).Items).RunningHours);
+        Assert.Equal("LF", Assert.Single((await Queries.GetSensorChangesAsync(All, Ct)).Items).Quarter);
+        Assert.Equal(1.02m, Assert.Single((await Queries.GetCalibrationsAsync(All, Ct)).Items).Fat);
+        Assert.Equal("999888", Assert.Single(await Queries.GetUnknownTagsAsync(Ct)).ResponderNumber);
+
+        // Der Meldungstext kommt in der Sprache des Hofs, nicht in der ersten besten.
+        Assert.Equal("Reinigung erforderlich", (await Queries.GetRobotMessagesAsync(All, Ct)).Items.Single(m => m.Code == 500).LocalText);
+        Assert.Equal(3600, (await Queries.GetRobotPerformanceAsync(All, Ct)).Items[0].TimeCleaning);
+        Assert.Equal(2, (await Queries.GetRobotVisitsAsync(Berta, Ct)).Items.Single(v => v.VisitId == 1).RoutedTo);
     }
 
     /// <summary>Der wichtigste Test: selbst als sa angemeldet laesst sich ueber diesen Weg nichts schreiben.</summary>

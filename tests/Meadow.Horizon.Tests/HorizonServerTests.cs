@@ -153,7 +153,7 @@ public sealed class HorizonServerTests : IAsyncLifetime
         var api = await _client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", Ct);
         var paths = api.GetProperty("paths").EnumerateObject().ToList();
 
-        Assert.True(paths.Count >= 25, $"Nur {paths.Count} Endpunkte.");
+        Assert.True(paths.Count >= 60, $"Nur {paths.Count} Endpunkte.");
         _database.Returns(1);
         foreach (var path in paths)
         {
@@ -174,7 +174,7 @@ public sealed class HorizonServerTests : IAsyncLifetime
 
         var tools = await mcp.ListToolsAsync(cancellationToken: Ct);
 
-        Assert.True(tools.Count >= 20, $"Nur {tools.Count} Werkzeuge.");
+        Assert.True(tools.Count >= 55, $"Nur {tools.Count} Werkzeuge.");
         Assert.All(tools, t => Assert.True(t.ProtocolTool.Annotations?.ReadOnlyHint, t.Name));
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description), t.Name));
         Assert.DoesNotContain(tools, t => t.JsonSchema.GetRawText().Contains("sql", StringComparison.OrdinalIgnoreCase));

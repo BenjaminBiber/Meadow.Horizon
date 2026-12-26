@@ -1,6 +1,7 @@
 -- Eine kleine erfundene Herde. "Heute" ist im Test der 15.03.2026.
-INSERT dbo.SytLocation VALUES (1, N'Hauptstall'), (2, N'Außenstall');
-INSERT dbo.LimGender VALUES (1, N'Weiblich'), (2, N'Männlich');
+INSERT dbo.SytBarn (BarnId, BarnName) VALUES (1, N'Boxenlaufstall');
+INSERT dbo.SytLocation (LocId, LocName, LocActive, LocBarnId) VALUES (1, N'Hauptstall', 1, 1), (2, N'Außenstall', 0, NULL);
+INSERT dbo.LimGender (GenId, GenName) VALUES (1, N'Weiblich'), (2, N'Männlich');
 INSERT dbo.LimReproductionStatusType (RstId, RstName) VALUES (1, N'Tragend');
 INSERT dbo.LimProductionStatusType (PstId, PstName) VALUES (1, N'Laktierend');
 INSERT dbo.LimSire (SirId, SirName, SirLifeNumber, SirCode) VALUES (7, N'Testbulle', N'DE 77', N'TB7');
@@ -84,3 +85,76 @@ INSERT dbo.DemIndicationType (ItyId, ItyName) VALUES (1, N'Alarm');
 INSERT dbo.DemIndication (IndId, IndItyId, IndDescription) VALUES (500, 1, N'Reinigung nötig');
 INSERT dbo.DemDeviceIndication (DinId, DinDevId, DinCreationTime, DinIndicationId) VALUES (1, 101, '20260314 10:00', 500), (2, 101, '20260314 11:00', 999);
 INSERT dbo.PrmBulkTank (BtaId, BtaTankCollection, BtaFat, BtaProtein, BtaSCC) VALUES (1, '20260301', 4.1, 3.4, 150);
+
+-- Herde: Stand jetzt, Verlauf, Notizen, Kennzahlen.
+INSERT dbo.LimContact (ConId, ConName) VALUES (1, N'Tierärztin');
+INSERT dbo.LimBreedCountry (BcoId, BcoName) VALUES (1, N'Holstein'), (2, N'Jersey');
+INSERT dbo.HemBreed (BreId, BreAniId, BreBcoId, BrePercentage) VALUES (1, 1, 1, 75), (2, 1, 2, 25);
+INSERT dbo.CurAnimalLastVisit (AlvAniId, AlvDviId, AlvSuccessMilkDviId, AlvMdpId, AlvRefusalsSinceSuccess) VALUES (1, 2, 1, 1, 1);
+INSERT dbo.HemAnimalLocationHistory (AlhId, AlhAniId, AlhAniLocId, AlhStartDate, AlhEndDate)
+VALUES (1, 1, 2, '20250101', '20250601'), (2, 1, 1, '20250601', '20790101');
+INSERT dbo.HemScore (ScoId, ScoAniId, ScoDatetime, ScoBody, ScoBHB, ScoConId) VALUES (1, 1, '20260310 09:00', 3.25, 1.1, 1);
+INSERT dbo.LimReminderCategory (RcaId, RcaName) VALUES (1, N'Klauen');
+INSERT dbo.LimReminder (RemId, RemAniId, RemDays, RemComment, RemEndNow, RemRcaId)
+VALUES (1, 1, '20260320', N'Klaue ansehen', 0, 1), (2, 1, '20260301', N'Erledigt', 1, NULL);
+INSERT dbo.SytNoteWidget (NwiId, NwiAniId, NwiContent, NwiCreationDate, NwiDeleted)
+VALUES (1, 1, N'Schlägt beim Melken', '20260301', 0), (2, NULL, N'Privater Zettel', '20260302', 0), (3, 1, N'Gelöscht', '20260303', 1);
+INSERT dbo.PrmMilkGeneralSettingFlat (MgsAniId, MgsMilkTeatLF, MgsMilkTeatLR, MgsMilkTeatRF, MgsMilkTeatRR, MgsMilkDestination)
+VALUES (1, 1, 1, 1, 0, 1);
+INSERT dbo.RptHerdOverviewData (HerId, HerName, IsGroup, ProductionDate, MdpOfficial, NumberOfCows, MilkTotalAmount)
+VALUES (1, N'Herde', 0, '20260314', 0, 60, 1850.5), (10, N'Melkende', 1, '20260314', 0, 55, 1700), (1, N'Herde', 0, '20260314', 1, 60, 1);
+INSERT dbo.PrmLocationDailyData (LdaId, LdaLocId, LdaDate, LdaNrOfCows) VALUES (1, 1, '20260314', 60);
+INSERT dbo.RptKPI (KpiId, KpiName) VALUES (1, N'Melkungen je Kuh');
+INSERT dbo.RptKpiAllDataHistory (KdhId, KdhKpiId, KdhKpiValue, KdhLastUpdateDateTime) VALUES (1, 1, 2.7, '20260314 06:00');
+INSERT dbo.TamTask (TasId, TasName, TasIntervalDay, TasIsActive) VALUES (1, N'Laser putzen', 1, 1);
+INSERT dbo.TamTaskShift (TshId, TshTasId) VALUES (1, 1);
+INSERT dbo.TamTaskLog (TloTshId, TloCompleteDateTime) VALUES (1, '20260313 07:00'), (1, '20260314 07:00');
+INSERT dbo.SytFarm (FarId, FarName, FarLanId) VALUES (1, N'Testhof', 3);
+INSERT dbo.SytVersionSystem (VsyId, VsyVersion, VsyDate) VALUES (1, N'1.0', '20250101'), (2, N'2.0', '20260101');
+INSERT dbo.SytBackup (BacDatetime, BacIsBackup) VALUES ('20260314 02:00', 1), ('20260314 03:00', 0);
+INSERT dbo.SytCheckDB (ScdDateTime, ScdIsSuccess) VALUES ('20260313', 0), ('20260314', 1);
+
+-- Milch und Futter.
+UPDATE dbo.PrmMilkVisit SET MviLFCupTakeOffReason = 1, MviRRMilkYield = 2.2, MviRRColourCodeName = N'Blut' WHERE MviId = 1;
+INSERT dbo.PrmMilkVisitTakeOffResult (MtoId, MtoName) VALUES (1, N'Fertig gemolken');
+INSERT dbo.PrmMilkSeparation (MseId, MseAniId, MseStartDate, MseEndDate, MseStyId, MseCurrent) VALUES (1, 1, '20260313', '20260318', 1, 1);
+INSERT dbo.LimSeparationType (StyId, StyName) VALUES (1, N'Behandlung');
+INSERT dbo.PrmFeedVisit (FviDviId, FviFeeId, FviCredit, FviIntake) VALUES (1, 1, 1500, 1400), (3, 1, 1200, 1200);
+INSERT dbo.LimFeedDetailHistory (FdhId, FdhFeeId, FdhInserted, FdhPrice) VALUES (1, 1, '20250101', 0.31), (2, 1, '20260101', 0.29);
+INSERT dbo.PrmAFeedTable (AftId, AftName, AftGroId) VALUES (1, N'Melkende', 10);
+INSERT dbo.PrmAFeedTableDetail (AfdId, AfdAftId, AfdDay) VALUES (1, 1, 0), (2, 1, 100);
+INSERT dbo.PrmAFeedTableFeedSetting (AfsId, AfsFeeId) VALUES (1, 1);
+INSERT dbo.PrmAFeedTableFeedSettingIndex (AfiAfdId, AfiAfsId, AfiValue) VALUES (1, 1, 2.5), (2, 1, 6);
+INSERT dbo.FeedAdditionalTable (AftId, AftName) VALUES (1, N'Zusatz');
+INSERT dbo.FeedAdditionalTableDetail (AfdId, AfdAftId) VALUES (1, 1);
+INSERT dbo.CurAnimalFeedCalculationResult (AfcAniId, AfcFeeId, AfcAmountBeforeCorrection) VALUES (1, 1, 5.5);
+INSERT dbo.PrmFeedFixedSetting (FesId, FesAniId, FesFeeId, FesFeedAmount) VALUES (1, 1, 1, 4), (2, 1, 1, 6);
+INSERT dbo.PrmIndividualFeedingDailyData (IfdId, IfdDate, IfdLocId, IfdFeeId, IfdFeedAmount) VALUES (1, '20260314', 1, 1, 250000);
+INSERT dbo.DlmAdvice (AdvAniId, AdvDate, AdvCOpt) VALUES (1, '20260314', 6.5);
+
+-- Reproduktion und Gesundheit.
+INSERT dbo.VwRptCowReproduction (AniId, LacNumber, LacDays, PrePtyId, ExpectedCalvingDate, DaysToCalving) VALUES (1, 2, 73, 1, '20261215', 275);
+INSERT dbo.RpmDailyOverall (DovAniId, DovDate, DovIntervalCalvingFirstAi) VALUES (1, '20260313', 1), (1, '20260314', 68);
+INSERT dbo.RpmHeatPeriod (HpeId, HpeNumOfPeriod, HpeStartDate, HpeEndDate) VALUES (1, 1, '20260201', '20260221');
+INSERT dbo.RpmHeatPeriodAnimal (HpaHpeId, HpaEligible, HpaInseminated, HpaPregnant) VALUES (1, 1, 1, 1), (1, 1, 1, 0), (1, 1, 0, 0), (1, 0, 0, 0);
+INSERT dbo.CurAnimalAttUdderHealth (AuhAniId, AuhUdderHealthAtt, AuhiAttCount) VALUES (1, 1, 2), (2, 0, 0), (3, 1, 5);
+INSERT dbo.PrmDailyRuminationData (DrdAniId, DrdDate, DrdAverageTimeBetweenBolus) VALUES (1, '20260314', 55);
+INSERT dbo.PrmTagRolling (PtrAniId, PtrDate, PtrType, PtrRumination) VALUES (1, '20260314 12:00', 1, 500);
+INSERT dbo.LimTreatmentPlanActionType (TpaId, TpaName) VALUES (1, N'Medikament');
+INSERT dbo.HemDiagnosesAction (DacId, DacDiaId, DacTypeId, DacDate, DacCompleted) VALUES (1, 1, 1, '20260202', 1);
+INSERT dbo.LimTreatPlanMedicine (TpmId, TpmTplId, TpmMedId, TpmDosage, TpmDosageUniId, TpmDay) VALUES (1, 1, 1, 10, 1, 1);
+INSERT dbo.vwsickincidences (dcaid, CategoryName, CurrentToLast90Days, Reference) VALUES (1, N'Euter', 12, 10);
+
+-- Roboter.
+INSERT dbo.PrmAstronautDailyData (AddDevId, AddDate, AddTimeCleaning) VALUES (101, '20260314', 3600);
+INSERT dbo.PrmRoutingVisit (RviDviId, RviFinalCowDest) VALUES (1, 2);
+INSERT dbo.LimArea (AreId, AreName) VALUES (1, N'Selektion');
+INSERT dbo.PrmRoutingTask (RtaId, RtaName, RtaAniId, RtaAreId, RtaFromDate, RtaActiveFrom, RtaIsActive, RtaDeleted)
+VALUES (1, N'Klauenpflege', 1, 1, '20260316', '08:00', 1, 0), (2, N'Gelöscht', 1, 1, NULL, NULL, 0, 1);
+INSERT dbo.DPR_BenDownTime (DwtId, DwtDevId, DwtCreationTime, DwtDuration, DwtFailureIndicationId) VALUES (1, 101, '20260314 10:00', 25, 500);
+INSERT dbo.DPR_BenDeviceInfo (BenDeviceInfoId, BenDevId, BenDate, BenRunningHours) VALUES (1, 101, '20260314', 21000);
+INSERT dbo.DemDeviceSensorChanged (DscId, DscDevId, DscDate, DscTeat) VALUES (1, 101, '20260201', 'LF');
+INSERT dbo.PrmCalibrationConstants (CcoId, CcoDevId, CcoDate, CcoTeat, CcokFat) VALUES (1, 101, '20260201', 'LF', 1.02);
+INSERT dbo.PrmUnknownResponder (UreDevId, UreResponderNumber, UreVisitCount) VALUES (101, N'999888', 4);
+INSERT dbo.DemIndicationIndex (IniIndId, IniLdiItemId) VALUES (500, 77);
+INSERT dbo.SytLanguageDetailIndication (LdiLanId, LdiItemId, LdiName) VALUES (3, 77, N'Reinigung erforderlich'), (1, 77, N'Cleaning required');

@@ -27,6 +27,12 @@ public sealed class Animal
     public string? FatherEarTag { get; init; }
     public string? Sire { get; init; }
     public DateTime? ChangedAt { get; init; }
+    public string? ResponderNumber { get; init; }
+    public string? Color { get; init; }
+    public string? Label { get; init; }
+    public bool Keep { get; init; }
+    public bool UsedAsSire { get; init; }
+    public string? Breed { get; init; }
 }
 
 public sealed class AnimalGroup
@@ -37,6 +43,9 @@ public sealed class AnimalGroup
     public string? Description { get; init; }
     public bool IsActive { get; init; }
     public int ActiveAnimals { get; init; }
+    public bool IsAutomatic { get; init; }
+    public int Priority { get; init; }
+    public bool IsDefault { get; init; }
 }
 
 public sealed class BarnLocation
@@ -44,6 +53,9 @@ public sealed class BarnLocation
     public int LocationId { get; init; }
     public string? Name { get; init; }
     public int ActiveAnimals { get; init; }
+    public string? Description { get; init; }
+    public string? Barn { get; init; }
+    public bool? IsActive { get; init; }
 }
 
 public sealed class Transfer
@@ -55,6 +67,7 @@ public sealed class Transfer
     public string? Type { get; init; }
     public string? Reason { get; init; }
     public string? Remarks { get; init; }
+    public string? Contact { get; init; }
 }
 
 public sealed class DailyMilk
@@ -72,6 +85,13 @@ public sealed class DailyMilk
     public decimal? LactosePercent { get; init; }
     public int? CellCount { get; init; }
     public decimal? WeightKg { get; init; }
+    public decimal? MilkingsAverage { get; init; }
+    public decimal? RefusalsAverage { get; init; }
+    public decimal? FailuresAverage { get; init; }
+    public decimal? Isk { get; init; }
+    public decimal? SmoothedWeightKg { get; init; }
+    public decimal? WeightChangeKg { get; init; }
+    public decimal? WeightLossKg { get; init; }
 }
 
 public sealed class Milking
@@ -112,6 +132,26 @@ public sealed class Milking
     public bool? MastitisAlertLR { get; init; }
     public bool? MastitisAlertRF { get; init; }
     public bool? MastitisAlertRR { get; init; }
+    public int? Interval { get; init; }
+    public decimal? MilkKgAverage { get; init; }
+    public int? Attachments { get; init; }
+    public int? ConsecutiveFailures { get; init; }
+    public string? MilkDestinationReason { get; init; }
+    public int? BottleNumber { get; init; }
+    public int? PreTreatmentTime { get; init; }
+    public int? ConnectTime { get; init; }
+    public int? MilkTimeSeconds { get; init; }
+    public int? PostTreatmentTime { get; init; }
+    public decimal? VacuumLevel { get; init; }
+    public int? WeightKgAverage { get; init; }
+    public int? WeightDeviationKg { get; init; }
+    public bool? MilkAlert { get; init; }
+    public bool? TemperatureAlert { get; init; }
+    public bool? MilkDropAlert { get; init; }
+    public int? CellCountMean { get; init; }
+    public decimal? ChronicCellCountPercent { get; init; }
+    public bool? ChronicCellCountAlert { get; init; }
+    public decimal? CellCountHerdImpact { get; init; }
 }
 
 public sealed class Lactation
@@ -137,6 +177,23 @@ public sealed class Lactation
     public decimal? MilkKg305Estimated { get; init; }
     public decimal? FatPercent { get; init; }
     public decimal? ProteinPercent { get; init; }
+    public decimal? LactosePercent { get; init; }
+    public decimal? FatKg { get; init; }
+    public decimal? ProteinKg { get; init; }
+    public decimal? LactoseKg { get; init; }
+    public int? SeparatedMilkKg { get; init; }
+    public decimal? MilkKgUntilDryOffEstimated { get; init; }
+    public int? LactationValue { get; init; }
+    public decimal? MilkingsPerDay { get; init; }
+    public decimal? RefusalsPerDay { get; init; }
+    public decimal? FailuresPerDay { get; init; }
+    public int? TotalFailures { get; init; }
+    public decimal? MilkSpeed { get; init; }
+    public int? TotalFeed { get; init; }
+    public decimal? FeedPerDay { get; init; }
+    public int? RestFeed { get; init; }
+    public string? CalfRemarks { get; init; }
+    public string? DryOffPerson { get; init; }
 }
 
 public sealed class Insemination
@@ -152,6 +209,9 @@ public sealed class Insemination
     public string? SireCode { get; init; }
     public string? Charge { get; init; }
     public string? Remarks { get; init; }
+    public int SequenceNumber { get; init; }
+    public int? DaysInMilk { get; init; }
+    public string? Person { get; init; }
 }
 
 public sealed class PregnancyCheck
@@ -165,6 +225,7 @@ public sealed class PregnancyCheck
     public int? InseminationId { get; init; }
     public bool MultipleBirth { get; init; }
     public string? Remarks { get; init; }
+    public string? Person { get; init; }
 }
 
 public sealed class Heat
@@ -178,6 +239,9 @@ public sealed class Heat
     public string? Confirmation { get; init; }
     public int? ProbabilityPercent { get; init; }
     public string? Remarks { get; init; }
+    public DateTime? StartedAt { get; init; }
+    public DateTime? EndsAt { get; init; }
+    public DateTime? ConfirmedAt { get; init; }
 }
 
 public sealed class ActivitySample
@@ -189,6 +253,12 @@ public sealed class ActivitySample
     public int? HeatOrSickIndicator { get; init; }
     public int? HealthIndex { get; init; }
     public int? CalvingAlertProbability { get; init; }
+    public int? AttentionValue { get; init; }
+    public int? RuminationMinutesAverage { get; init; }
+    public int? RuminationMinutesDeviation { get; init; }
+    public int? RuminationChange { get; init; }
+    public int? RuminationEightHours { get; init; }
+    public int? RuminationEightHoursAverage { get; init; }
 }
 
 public sealed class DailyBehaviour
@@ -230,6 +300,45 @@ public sealed class HealthAttention
     public bool CalvingExpected { get; init; }
     public bool DryOffExpected { get; init; }
     public int? RuminationMinutes { get; init; }
+    public bool? FirstHeatExpected { get; init; }
+    public DateOnly? ExpectedFirstHeat { get; init; }
+    public decimal? MilkInterval { get; init; }
+    public decimal? AttentionInterval { get; init; }
+    public decimal? LowMilkKg { get; init; }
+    public decimal? LowMilkKgAverage { get; init; }
+    public DateTime? ActivityMeasuredAt { get; init; }
+    public int? Activity { get; init; }
+    public decimal? ActivityAverage { get; init; }
+    public decimal? ActivityDeviation { get; init; }
+    public int? HeatProbability { get; init; }
+    public int? MaxHeatProbability { get; init; }
+    public DateTime? MaxHeatProbabilityAt { get; init; }
+    public int? EatingMinutes { get; init; }
+    public int? RestingMinutes { get; init; }
+    public int? InactiveMinutes { get; init; }
+    public decimal? RuminationReference { get; init; }
+    public decimal? EatingReference { get; init; }
+    public decimal? RestingReference { get; init; }
+    public int? HealthChance { get; init; }
+    public int? AcuteInactiveDuration { get; init; }
+    public string? SickSignals { get; init; }
+    public string? SickSignalValues { get; init; }
+    public string? SickSignalLines { get; init; }
+    public string? SickSignalUnits { get; init; }
+    public DateTime? TagHeatAt { get; init; }
+    public int? TagHeat { get; init; }
+    public int? InseminationWindow { get; init; }
+    public DateTime? HealthIndexAt { get; init; }
+    public decimal? HealthIndex { get; init; }
+    public int? Distress { get; init; }
+    public int? DistressType { get; init; }
+    public DateTime? DistressSince { get; init; }
+    public int? SuspectedAbortion { get; init; }
+    public string? TagType { get; init; }
+    public string? TagSoftwareVersion { get; init; }
+    public DateTime? TagUpdatedAt { get; init; }
+    public string? TagMaintenance { get; init; }
+    public string? TagMaintenanceAction { get; init; }
 }
 
 public sealed class Diagnosis
@@ -248,6 +357,9 @@ public sealed class Diagnosis
     public DateTime? MeatWithholdUntil { get; init; }
     public string? TreatmentPlan { get; init; }
     public string? Remarks { get; init; }
+    public string? OfficialCode { get; init; }
+    public string? PrescriptionNumber { get; init; }
+    public string? Person { get; init; }
 }
 
 public sealed class Medication
@@ -267,6 +379,10 @@ public sealed class Medication
     public string? Teat { get; init; }
     public DateTime StartedAt { get; init; }
     public string? BatchNumber { get; init; }
+    public DateTime? ExpiresAt { get; init; }
+    public bool IsCommitted { get; init; }
+    public DateTime? MilkWithholdUntil { get; init; }
+    public DateTime? MeatWithholdUntil { get; init; }
 }
 
 public sealed class DailyFeed
@@ -281,6 +397,8 @@ public sealed class DailyFeed
     public int? Intake { get; init; }
     public int? RestFeed { get; init; }
     public decimal? Price { get; init; }
+    public int? LeftOver { get; init; }
+    public int? TakeOver { get; init; }
 }
 
 public sealed class Device
@@ -299,6 +417,14 @@ public sealed class Device
     public DateTime? LastBrushChange { get; init; }
     public DateTime? LastSleeveChange { get; init; }
     public DateTime? LastPumpChange { get; init; }
+    public string? Family { get; init; }
+    public string? ModelNumber { get; init; }
+    public int Address { get; init; }
+    public int LastMessageCode { get; init; }
+    public string? LinerType { get; init; }
+    public int? LinerMaxMilkings { get; init; }
+    public int? MilkMeter { get; init; }
+    public DateTime? MilkMeterAt { get; init; }
 }
 
 public sealed class RobotPerformance
@@ -320,6 +446,41 @@ public sealed class RobotPerformance
     public decimal? FreePercent { get; init; }
     public int? BoxTimeSeconds { get; init; }
     public int? ConnectTimeSeconds { get; init; }
+    public decimal? MilkKgAverage { get; init; }
+    public decimal? MilkKgDeviation { get; init; }
+    public decimal? MaxMilkSpeed { get; init; }
+    public decimal? MilkPerBoxTime { get; init; }
+    public int? TimeMilking { get; init; }
+    public int? TimeFree { get; init; }
+    public int? TimeRefusing { get; init; }
+    public int? TimeAccustomizing { get; init; }
+    public int? TimeCleaning { get; init; }
+    public int? PreTreatmentTime { get; init; }
+    public int? MilkDuration { get; init; }
+    public int? PostTreatmentTime { get; init; }
+    public int? TreatmentTime { get; init; }
+    public decimal? UdderScans { get; init; }
+    public decimal? FrontScans { get; init; }
+    public decimal? RearScans { get; init; }
+    public int? CowsFed { get; init; }
+    public int? FeedVisits { get; init; }
+    public decimal? Feed1 { get; init; }
+    public decimal? Feed2 { get; init; }
+    public decimal? Feed3 { get; init; }
+    public decimal? Feed4 { get; init; }
+    public decimal? Feed5 { get; init; }
+    public decimal? MilkTimeLF { get; init; }
+    public decimal? MilkTimeLR { get; init; }
+    public decimal? MilkTimeRF { get; init; }
+    public decimal? MilkTimeRR { get; init; }
+    public decimal? DeadMilkTimeLF { get; init; }
+    public decimal? DeadMilkTimeLR { get; init; }
+    public decimal? DeadMilkTimeRF { get; init; }
+    public decimal? DeadMilkTimeRR { get; init; }
+    public int? ConductivityLF { get; init; }
+    public int? ConductivityLR { get; init; }
+    public int? ConductivityRF { get; init; }
+    public int? ConductivityRR { get; init; }
 }
 
 public sealed class RobotVisit
@@ -337,6 +498,9 @@ public sealed class RobotVisit
     public bool Refused { get; init; }
     public bool Failed { get; init; }
     public string? RefusalReason { get; init; }
+    public int? Interval { get; init; }
+    public bool? Accustomizing { get; init; }
+    public int? RoutedTo { get; init; }
 }
 
 public sealed class RobotMessage
@@ -350,6 +514,11 @@ public sealed class RobotMessage
     public int? Code { get; init; }
     public string? Type { get; init; }
     public string? Text { get; init; }
+    public string? LocalText { get; init; }
+    public int? Parameter1 { get; init; }
+    public int? Parameter2 { get; init; }
+    public int? Parameter3 { get; init; }
+    public int? Parameter4 { get; init; }
 }
 
 public sealed class TankAnalysis
@@ -370,4 +539,7 @@ public sealed record AnimalOverview(
     HealthAttention? Health,
     IReadOnlyList<DailyMilk> DailyMilk,
     IReadOnlyList<Milking> LastMilkings,
-    IReadOnlyList<Diagnosis> LastDiagnoses);
+    IReadOnlyList<Diagnosis> LastDiagnoses,
+    CurrentState? Current,
+    ReproductionState? Reproduction,
+    IReadOnlyList<Reminder> OpenReminders);
