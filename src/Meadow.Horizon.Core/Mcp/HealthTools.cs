@@ -123,4 +123,73 @@ internal sealed class HealthTools(HorizonQueries queries)
         [Description(Descriptions.Offset)] int? offset = null) =>
         HorizonMcp.RunAsync(() => queries.GetHeatsAsync(
             HorizonMcp.Filter(from, to, limit, offset, animalId), cancellationToken));
+
+    [McpServerTool(Name = "get_udder_health", Title = "Eutergesundheit", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Welche Tiere und Viertel Horizon gerade am Euter für auffällig hält: Leitfähigkeit, Farbe, " +
+                 "Zellzahl, Milchrückgang.")]
+    public Task<Page<UdderAttention>> GetUdderHealthAsync(
+        CancellationToken cancellationToken,
+        [Description(Descriptions.AnimalFilter)] int? animalId = null,
+        [Description("false: auch unauffällige Tiere.")] bool onlyFlagged = true) =>
+        HorizonMcp.RunAsync(() => queries.GetUdderHealthAsync(animalId, onlyFlagged, cancellationToken));
+
+    [McpServerTool(Name = "get_rumination_details", Title = "Wiederkauen im Detail", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Abstand der Bissen und Kauschläge und längste Wiederkauphase eines Tiers je Tag.")]
+    public Task<Page<RuminationDay>> GetRuminationAsync(
+        [Description(Descriptions.AnimalId)] int animalId,
+        CancellationToken cancellationToken,
+        [Description(Descriptions.From)] DateOnly? from = null,
+        [Description(Descriptions.To)] DateOnly? to = null,
+        [Description(Descriptions.Limit)] int? limit = null,
+        [Description(Descriptions.Offset)] int? offset = null) =>
+        HorizonMcp.RunAsync(() => queries.GetRuminationAsync(
+            HorizonMcp.Filter(from, to, limit, offset, animalId), cancellationToken));
+
+    [McpServerTool(Name = "get_rolling_behaviour", Title = "Verhalten gleitend", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Wiederkauen, Fressen und Ruhen eines Tiers als gleitende Summe vom Halsband.")]
+    public Task<Page<RollingBehaviour>> GetRollingBehaviourAsync(
+        [Description(Descriptions.AnimalId)] int animalId,
+        CancellationToken cancellationToken,
+        [Description(Descriptions.From)] DateOnly? from = null,
+        [Description(Descriptions.To)] DateOnly? to = null,
+        [Description(Descriptions.Limit)] int? limit = null,
+        [Description(Descriptions.Offset)] int? offset = null) =>
+        HorizonMcp.RunAsync(() => queries.GetRollingBehaviourAsync(
+            HorizonMcp.Filter(from, to, limit, offset, animalId), cancellationToken));
+
+    [McpServerTool(Name = "get_treatments", Title = "Behandlungen", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Geplante und erledigte Behandlungsschritte zu den Diagnosen; isDone heißt erledigt.")]
+    public Task<Page<Treatment>> GetTreatmentsAsync(
+        CancellationToken cancellationToken,
+        [Description(Descriptions.AnimalFilter)] int? animalId = null,
+        [Description(Descriptions.From)] DateOnly? from = null,
+        [Description(Descriptions.To)] DateOnly? to = null,
+        [Description(Descriptions.Limit)] int? limit = null,
+        [Description(Descriptions.Offset)] int? offset = null) =>
+        HorizonMcp.RunAsync(() => queries.GetTreatmentsAsync(
+            HorizonMcp.Filter(from, to, limit, offset, animalId), cancellationToken));
+
+    [McpServerTool(Name = "list_medicines", Title = "Medikamentenliste", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Alle hinterlegten Medikamente mit Wartezeiten für Milch und Fleisch und empfohlener Dosierung.")]
+    public Task<IReadOnlyList<Medicine>> ListMedicinesAsync(
+        CancellationToken cancellationToken) =>
+        HorizonMcp.RunAsync(() => queries.GetMedicinesAsync(cancellationToken));
+
+    [McpServerTool(Name = "list_diseases", Title = "Krankheiten", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Alle hinterlegten Krankheiten mit Kategorie und Zahl der Diagnosen.")]
+    public Task<IReadOnlyList<Disease>> ListDiseasesAsync(
+        CancellationToken cancellationToken) =>
+        HorizonMcp.RunAsync(() => queries.GetDiseasesAsync(cancellationToken));
+
+    [McpServerTool(Name = "list_treatment_plans", Title = "Behandlungspläne", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Behandlungspläne mit Tag, Medikament und Dosierung je Schritt.")]
+    public Task<IReadOnlyList<TreatmentPlanStep>> ListTreatmentPlansAsync(
+        CancellationToken cancellationToken) =>
+        HorizonMcp.RunAsync(() => queries.GetTreatmentPlansAsync(cancellationToken));
+
+    [McpServerTool(Name = "get_sick_incidence", Title = "Erkrankungsrate", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Erkrankungsrate der letzten 90 Tage je Krankheitskategorie mit Vergleichswert.")]
+    public Task<IReadOnlyList<SickIncidence>> GetSickIncidencesAsync(
+        CancellationToken cancellationToken) =>
+        HorizonMcp.RunAsync(() => queries.GetSickIncidencesAsync(cancellationToken));
 }

@@ -19,9 +19,13 @@ internal static class HorizonMcp
 
         - Menschen nennen ein Tier nach der Halsbandnummer (collarNumber), nach Ohrmarke oder Namen. Alle anderen
           Werkzeuge erwarten die interne animalId. Deshalb zuerst find_animals aufrufen.
-        - Fuer Fragen zu einem einzelnen Tier ist get_animal der beste Einstieg.
+        - Fuer Fragen zu einem einzelnen Tier ist get_animal der beste Einstieg,
+          fuer Fragen zur ganzen Herde get_herd_days, fuer den Stand von eben get_current_state.
         - Alle Zeiten sind Ortszeit des Hofs. from und to sind Tage und zaehlen beide mit.
-        - Ohne Zeitraum liefern Milch, Aktivitaet, Futter und Roboter die letzten sieben Tage.
+        - Ohne Zeitraum liefern Milch, Aktivitaet, Futter, Herdentage und Roboter die letzten sieben Tage.
+        - Tageswerte von heute sind noch unvollstaendig.
+        - Steht die Einheit nicht im Feldnamen, ist sie nicht belegt: dann im Zweifel dazusagen. Zeiten je Melkung
+          sind vermutlich Sekunden.
         - Ist hasMore gesetzt, fehlen Zeilen: mit offset weiterlesen oder enger filtern, bevor Summen gebildet werden.
         - LF, LR, RF, RR sind die Euterviertel links vorne, links hinten, rechts vorne, rechts hinten.
         - Auffaelligkeiten sind Hinweise von Horizon, keine tieraerztlichen Diagnosen.

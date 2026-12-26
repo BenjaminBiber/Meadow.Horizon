@@ -75,10 +75,15 @@ public sealed class HorizonQueries(IHorizonDatabase database, TimeProvider time)
         var milk = await GetDailyMilkAsync(one with { From = Today.AddDays(-7) }, cancellationToken);
         var milkings = await GetMilkingsAsync(one with { From = Today.AddDays(-7), Limit = 5 }, cancellationToken);
         var diagnoses = await GetDiagnosesAsync(one with { Limit = 5 }, cancellationToken);
+        var current = await GetCurrentStatesAsync(one, cancellationToken);
+        var reproduction = await GetReproductionStatesAsync(one, cancellationToken);
+        var reminders = await GetRemindersAsync(one, cancellationToken);
 
         return new AnimalOverview(
             animal, lactations.Items.FirstOrDefault(), health.Items.FirstOrDefault(),
-            milk.Items, milkings.Items, diagnoses.Items);
+            milk.Items, milkings.Items, diagnoses.Items,
+            current.Items.FirstOrDefault(), reproduction.Items.FirstOrDefault(),
+            reminders.Items.Where(r => r.IsDone is not true).ToList());
     }
 
     public Task<IReadOnlyList<AnimalGroup>> GetGroupsAsync(CancellationToken cancellationToken) =>
@@ -90,6 +95,39 @@ public sealed class HorizonQueries(IHorizonDatabase database, TimeProvider time)
     public Task<Page<Transfer>> GetTransfersAsync(ListFilter filter, CancellationToken cancellationToken) =>
         MasterAsync<Transfer>(SqlTexts.Transfers, filter, cancellationToken);
 
+    public Task<Page<CurrentState>> GetCurrentStatesAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<CurrentState>(SqlTexts.CurrentStates, filter, cancellationToken);
+
+    public Task<Page<LocationStay>> GetLocationHistoryAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<LocationStay>(SqlTexts.LocationHistory, filter, cancellationToken);
+
+    public Task<Page<Score>> GetScoresAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<Score>(SqlTexts.Scores, filter, cancellationToken);
+
+    public Task<Page<Reminder>> GetRemindersAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<Reminder>(SqlTexts.Reminders, filter, cancellationToken);
+
+    public Task<Page<AnimalNote>> GetNotesAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<AnimalNote>(SqlTexts.Notes, filter, cancellationToken);
+
+    public Task<Page<AnimalSettings>> GetAnimalSettingsAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<AnimalSettings>(SqlTexts.AnimalSettings, filter, cancellationToken);
+
+    public Task<Page<HerdDay>> GetHerdDaysAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<HerdDay>(SqlTexts.HerdDays, filter, true, cancellationToken);
+
+    public Task<Page<LocationDay>> GetLocationDaysAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<LocationDay>(SqlTexts.LocationDays, filter, true, cancellationToken);
+
+    public Task<Page<KpiValue>> GetKpisAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<KpiValue>(SqlTexts.Kpis, filter, true, cancellationToken);
+
+    public Task<IReadOnlyList<FarmTask>> GetFarmTasksAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<FarmTask>(SqlTexts.FarmTasks, null, cancellationToken);
+
+    public async Task<SystemInfo> GetSystemInfoAsync(CancellationToken cancellationToken) =>
+        (await database.QueryAsync<SystemInfo>(SqlTexts.SystemInfo, null, cancellationToken)).FirstOrDefault() ?? new SystemInfo();
+
     // ---------- Milch ----------
 
     public Task<Page<DailyMilk>> GetDailyMilkAsync(ListFilter filter, CancellationToken cancellationToken) =>
@@ -97,6 +135,16 @@ public sealed class HorizonQueries(IHorizonDatabase database, TimeProvider time)
 
     public Task<Page<Milking>> GetMilkingsAsync(ListFilter filter, CancellationToken cancellationToken) =>
         EventsAsync<Milking>(SqlTexts.Milkings, filter, filter.AnimalId is not null, cancellationToken);
+
+    public Task<Page<MilkingQuarter>> GetMilkingQuartersAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<MilkingQuarter>(SqlTexts.MilkingQuarters, filter, filter.AnimalId is not null, cancellationToken);
+
+    /// <summary>Die Pruefung kommt nur etwa einmal im Monat, eine Woche waere meist leer.</summary>
+    public Task<Page<OfficialMilk>> GetOfficialMilkAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<OfficialMilk>(SqlTexts.OfficialMilk, filter, true, cancellationToken, defaultDays: 90);
+
+    public Task<Page<MilkSeparation>> GetSeparationsAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<MilkSeparation>(SqlTexts.Separations, filter, cancellationToken);
 
     // ---------- Reproduktion ----------
 
@@ -112,6 +160,15 @@ public sealed class HorizonQueries(IHorizonDatabase database, TimeProvider time)
 
     public Task<Page<Heat>> GetHeatsAsync(ListFilter filter, CancellationToken cancellationToken) =>
         MasterAsync<Heat>(SqlTexts.Heats, filter, cancellationToken);
+
+    public Task<Page<ReproductionState>> GetReproductionStatesAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<ReproductionState>(SqlTexts.ReproductionStates, filter, cancellationToken);
+
+    public Task<Page<PregnancyRate>> GetPregnancyRatesAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<PregnancyRate>(SqlTexts.PregnancyRates, filter, cancellationToken);
+
+    public Task<IReadOnlyList<Sire>> GetSiresAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<Sire>(SqlTexts.Sires, null, cancellationToken);
 
     // ---------- Gesundheit ----------
 
@@ -138,10 +195,60 @@ public sealed class HorizonQueries(IHorizonDatabase database, TimeProvider time)
     public Task<Page<Medication>> GetMedicationsAsync(ListFilter filter, CancellationToken cancellationToken) =>
         MasterAsync<Medication>(SqlTexts.Medications, filter, cancellationToken);
 
+    public async Task<Page<UdderAttention>> GetUdderHealthAsync(
+        int? animalId, bool onlyFlagged, CancellationToken cancellationToken)
+    {
+        var items = await database.QueryAsync<UdderAttention>(
+            SqlTexts.UdderHealth, new { animalId, onlyFlagged }, cancellationToken);
+        return new Page<UdderAttention>(items, items.Count, false, null, null);
+    }
+
+    public Task<Page<RuminationDay>> GetRuminationAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<RuminationDay>(SqlTexts.Rumination, RequireAnimal(filter), true, cancellationToken);
+
+    public Task<Page<RollingBehaviour>> GetRollingBehaviourAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<RollingBehaviour>(SqlTexts.RollingBehaviour, RequireAnimal(filter), true, cancellationToken);
+
+    public Task<Page<Treatment>> GetTreatmentsAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<Treatment>(SqlTexts.Treatments, filter, cancellationToken);
+
+    public Task<IReadOnlyList<Medicine>> GetMedicinesAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<Medicine>(SqlTexts.Medicines, null, cancellationToken);
+
+    public Task<IReadOnlyList<Disease>> GetDiseasesAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<Disease>(SqlTexts.Diseases, null, cancellationToken);
+
+    public Task<IReadOnlyList<TreatmentPlanStep>> GetTreatmentPlansAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<TreatmentPlanStep>(SqlTexts.TreatmentPlans, null, cancellationToken);
+
+    public Task<IReadOnlyList<SickIncidence>> GetSickIncidencesAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<SickIncidence>(SqlTexts.SickIncidences, null, cancellationToken);
+
     // ---------- Fuetterung ----------
 
     public Task<Page<DailyFeed>> GetDailyFeedAsync(ListFilter filter, CancellationToken cancellationToken) =>
         EventsAsync<DailyFeed>(SqlTexts.DailyFeed, filter, filter.AnimalId is not null, cancellationToken);
+
+    public Task<Page<FeedVisit>> GetFeedVisitsAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<FeedVisit>(SqlTexts.FeedVisits, filter, filter.AnimalId is not null, cancellationToken);
+
+    public Task<IReadOnlyList<Feed>> GetFeedsAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<Feed>(SqlTexts.Feeds, null, cancellationToken);
+
+    public Task<Page<FeedPrice>> GetFeedPricesAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<FeedPrice>(SqlTexts.FeedPrices, filter, cancellationToken);
+
+    public Task<IReadOnlyList<FeedTableRow>> GetFeedTableAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<FeedTableRow>(SqlTexts.FeedTable, null, cancellationToken);
+
+    public Task<Page<FeedTarget>> GetFeedTargetsAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<FeedTarget>(SqlTexts.FeedTargets, filter, cancellationToken);
+
+    public Task<Page<LocationFeed>> GetLocationFeedAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<LocationFeed>(SqlTexts.LocationFeed, filter, true, cancellationToken);
+
+    public Task<Page<FeedAdvice>> GetFeedAdviceAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<FeedAdvice>(SqlTexts.FeedAdvice, filter, cancellationToken);
 
     // ---------- Roboter ----------
 
@@ -162,6 +269,24 @@ public sealed class HorizonQueries(IHorizonDatabase database, TimeProvider time)
     public Task<Page<TankAnalysis>> GetTankAnalysesAsync(ListFilter filter, CancellationToken cancellationToken) =>
         MasterAsync<TankAnalysis>(SqlTexts.TankAnalyses, filter, cancellationToken);
 
+    public Task<Page<RoutingTask>> GetRoutingTasksAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<RoutingTask>(SqlTexts.RoutingTasks, filter, cancellationToken);
+
+    public Task<Page<Downtime>> GetDowntimesAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<Downtime>(SqlTexts.Downtimes, filter, cancellationToken);
+
+    public Task<Page<DeviceRunningHours>> GetRunningHoursAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        EventsAsync<DeviceRunningHours>(SqlTexts.RunningHours, filter, true, cancellationToken);
+
+    public Task<Page<SensorChange>> GetSensorChangesAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<SensorChange>(SqlTexts.SensorChanges, filter, cancellationToken);
+
+    public Task<Page<Calibration>> GetCalibrationsAsync(ListFilter filter, CancellationToken cancellationToken) =>
+        MasterAsync<Calibration>(SqlTexts.Calibrations, filter, cancellationToken);
+
+    public Task<IReadOnlyList<UnknownTag>> GetUnknownTagsAsync(CancellationToken cancellationToken) =>
+        database.QueryAsync<UnknownTag>(SqlTexts.UnknownTags, null, cancellationToken);
+
     // ---------- Gemeinsames ----------
 
     /// <summary>Kleine Tabelle: ohne Angabe wird alles gelesen.</summary>
@@ -172,12 +297,12 @@ public sealed class HorizonQueries(IHorizonDatabase database, TimeProvider time)
         return PageAsync<T>(sql, filter, filter.From, filter.To, latestOnly, cancellationToken);
     }
 
-    /// <summary>Grosse Tabelle: ohne Angabe die letzten sieben Tage, und nie mehr als erlaubt.</summary>
+    /// <summary>Grosse Tabelle: ohne Angabe die letzten Tage (meist sieben), und nie mehr als erlaubt.</summary>
     private Task<Page<T>> EventsAsync<T>(
-        string sql, ListFilter filter, bool isSingle, CancellationToken cancellationToken)
+        string sql, ListFilter filter, bool isSingle, CancellationToken cancellationToken, int defaultDays = 7)
     {
         var to = filter.To ?? (filter.From is { } start && start > Today ? start : Today);
-        var from = filter.From ?? to.AddDays(-7);
+        var from = filter.From ?? to.AddDays(-defaultDays);
         CheckOrder(from, to);
 
         var max = isSingle ? MaxDaysSingle : MaxDaysHerd;

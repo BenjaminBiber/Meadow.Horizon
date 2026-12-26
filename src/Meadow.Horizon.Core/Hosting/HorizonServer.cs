@@ -181,6 +181,10 @@ public sealed class HorizonServer(
             })
             .WithHttpTransport(options => options.Stateless = true)
             .WithTools<AnimalTools>(HorizonMcp.Json)
+            .WithTools<HerdTools>(HorizonMcp.Json)
+            .WithTools<MilkTools>(HorizonMcp.Json)
+            .WithTools<FeedingTools>(HorizonMcp.Json)
+            .WithTools<ReproductionTools>(HorizonMcp.Json)
             .WithTools<HealthTools>(HorizonMcp.Json)
             .WithTools<RobotTools>(HorizonMcp.Json);
 
